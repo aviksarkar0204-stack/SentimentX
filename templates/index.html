@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SentimentX - Movie Review Analyzer</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  /* ── THEME VARIABLES ── */
+  :root[data-theme="dark"] {
+    --bg:        #0b0e14;
+    --sidebar:   #111827;
+    --card:      #1f2937;
+    --border:    rgba(255,255,255,0.05);
+    --border-h:  rgba(255,255,255,0.10);
+    --text:      #e2e8f0;
+    --text-muted:#6b7280;
+    --text-head: #ffffff;
+    --input-bg:  #0b0e14;
+    --input-txt: #f1f5f9;
+    --input-bdr: #334155;
+    --divider:   #1f2937;
+    --badge-pos: rgba(52,211,153,0.10);
+    --badge-neg: rgba(244,63,94,0.10);
+    --badge-bdr-pos: rgba(52,211,153,0.30);
+    --badge-bdr-neg: rgba(244,63,94,0.30);
+    --bar-bg:    rgba(255,255,255,0.05);
+    --tag-bg:    rgba(255,255,255,0.05);
+    --tag-bdr:   rgba(255,255,255,0.05);
+    --divspan-bg:#0b0e14;
+  }
+  :root[data-theme="light"] {
+    --bg:        #ffffff;
+    --sidebar:   #f1f5f9;
+    --card:      #ffffff;
+    --border:    #e2e8f0;
+    --border-h:  #cbd5e1;
+    --text:      #1e293b;
+    --text-muted:#64748b;
+    --text-head: #0f172a;
+    --input-bg:  #ffffff;
+    --input-txt: #1e293b;
+    --input-bdr: #cbd5e1;
+    --divider:   #e2e8f0;
+    --badge-pos: #f0fdf4;
+    --badge-neg: #fff1f2;
+    --badge-bdr-pos: #bbf7d0;
+    --badge-bdr-neg: #fecdd3;
+    --bar-bg:    #f1f5f9;
+    --tag-bg:    #f8fafc;
+    --tag-bdr:   #e2e8f0;
+    --divspan-bg:#ffffff;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    background-color: var(--bg);
+    transition: background-color 0.3s, color 0.3s;
+  }
+  h1,h2,h3,.font-display { font-family: 'Outfit', sans-serif; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--input-bdr); border-radius: 10px; }
+
+  .st-sidebar {
+    background-color: var(--sidebar);
+    border-right: 1px solid var(--border);
+    transition: background-color 0.3s;
+  }
+  .st-card {
+    background-color: var(--card);
+    border-radius: 1rem;
+    padding: 1.75rem;
+    border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .st-card:hover { border-color: var(--border-h); box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1); }
+
+  .glow-purple { box-shadow: 0 0 20px -5px rgba(168,85,247,0.2); }
+  .glow-cyan   { box-shadow: 0 0 20px -5px rgba(6,182,212,0.2); }
+
+  .st-button {
+    background-color: #fde047;
+    color: #0f172a;
+    transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 4px 14px 0 rgba(253,224,71,0.39);
+  }
+  .st-button:hover {
+    background-color: #fef08a;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(253,224,71,0.5);
+  }
+  .st-button:active { transform: translateY(0); }
+  .st-button:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+  textarea, select {
+    background-color: var(--input-bg) !important;
+    color: var(--input-txt) !important;
+    border-color: var(--input-bdr) !important;
+    transition: border-color 0.2s, box-shadow 0.2s, background-color 0.3s !important;
+  }
+  textarea:focus, select:focus {
+    border-color: #fde047 !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(253,224,71,0.2) !important;
+  }
+
+  /* Toggle switch */
+  .toggle-track {
+    width: 44px; height: 24px; border-radius: 999px;
+    background: #334155;
+    position: relative; cursor: pointer;
+    transition: background 0.3s;
+  }
+  [data-theme="light"] .toggle-track { background: #fde047; }
+  .toggle-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: white;
+    position: absolute; top: 3px; left: 3px;
+    transition: transform 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  [data-theme="light"] .toggle-thumb { transform: translateX(20px); }
+
+  .bar-track { width: 100%; background: var(--bar-bg); border-radius: 999px; height: 12px; }
+
+  /* Fade-in animation */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-up { animation: fadeUp 0.5s ease forwards; }
+
+  .divspan-bg { background-color: var(--divspan-bg); }
+  .tag-item {
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-bdr);
+  }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { animation: spin 0.8s linear infinite; }
+</style>
+</head>
+<body class="min-h-screen flex">
+
+<!-- ── SIDEBAR ── -->
+<aside class="st-sidebar w-64 flex-shrink-0 hidden md:flex flex-col p-7">
+  <div class="flex items-center gap-2 mb-10">
+    <div class="w-8 h-8 bg-yellow-400 rounded-lg flex items-center justify-center shadow-lg">
+      <span class="text-black font-bold text-xs">SX</span>
+    </div>
+    <span class="font-display font-bold text-xl tracking-tight" style="color:var(--text-head)">SentimentX</span>
+  </div>
+
+  <p class="text-[10px] font-bold uppercase tracking-[0.2em] mb-5" style="color:var(--text-muted)">Configuration</p>
+
+  <div class="space-y-7">
+    <!-- Theme Toggle -->
+    <div class="flex items-center justify-between">
+      <label class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Dark Mode</label>
+      <div class="toggle-track" onclick="toggleTheme()" id="themeToggle">
+        <div class="toggle-thumb"></div>
+      </div>
+    </div>
+
+    <!-- Model Selection — YOUR models -->
+    <div>
+      <label class="block text-xs font-semibold uppercase mb-2 tracking-wide" style="color:var(--text-muted)">Model Engine</label>
+      <div class="relative">
+        <select id="modelSelect" class="w-full text-sm rounded-lg py-2.5 px-3 appearance-none">
+          <option value="svm">SVM — 89.37% acc ⚡</option>
+          <option value="lr">Logistic Regression — 89.27% acc</option>
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2" style="color:var(--text-muted)">
+          <svg class="h-4 w-4 fill-current" viewBox="0 0 20 20"><path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/></svg>
+        </div>
+      </div>
+      <p class="mt-2 text-[10px] italic" style="color:var(--text-muted)">Both trained on 50K IMDB reviews</p>
+    </div>
+  </div>
+
+  <div class="mt-auto pt-6" style="border-top: 1px solid var(--border)">
+    <div class="flex items-center gap-2">
+      <div class="w-2 h-2 rounded-full bg-emerald-500" style="animation: pulse 2s infinite"></div>
+      <p class="text-[10px] font-medium uppercase tracking-widest" style="color:var(--text-muted)">Engine Online</p>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="flex-1 overflow-y-auto px-6 py-12 md:px-14 lg:px-24">
+  <div class="max-w-3xl mx-auto">
+
+    <!-- Header -->
+    <header class="mb-12">
+      <h1 class="text-5xl font-extrabold mb-3 tracking-tight leading-none" style="color:var(--text-head)">
+        Analyze <span class="text-yellow-400">Sentiment</span><br/>in Real-Time
+      </h1>
+      <p class="text-base leading-relaxed max-w-xl" style="color:var(--text-muted)">
+        Detect the emotional tone of any movie review using ML models trained on 50,000 IMDB reviews.
+      </p>
+    </header>
+
+    <!-- Input -->
+    <section class="mb-12">
+      <div class="space-y-4">
+        <label class="text-[10px] font-bold uppercase tracking-widest" style="color:var(--text-muted)">Movie Review Input</label>
+        <textarea id="reviewInput" rows="7" class="w-full rounded-2xl text-base p-5 border"
+          placeholder="Paste a movie review here... e.g. 'This film was an absolute masterpiece. The acting was superb and the storyline kept me hooked throughout.'"></textarea>
+        <div class="flex items-center gap-4">
+          <button class="st-button px-8 py-3.5 rounded-xl font-extrabold text-xs uppercase tracking-widest inline-flex items-center gap-2"
+            id="analyzeBtn" onclick="runAnalysis()">
+            <svg id="btnIcon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span id="btnText">Analyze Review</span>
+          </button>
+          <span class="text-xs" style="color:var(--text-muted)" id="charCount">0 characters</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results" class="space-y-8 hidden">
+      <div class="relative py-3">
+        <div class="absolute inset-0 flex items-center"><div class="w-full" style="border-top:1px solid var(--border)"></div></div>
+        <div class="relative flex justify-center">
+          <span class="divspan-bg px-4 text-[10px] font-bold uppercase tracking-[0.4em]" style="color:var(--text-muted)">Analysis Report</span>
+        </div>
+      </div>
+
+      <div class="fade-up">
+        <!-- Top row: verdict + model used -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+          <div>
+            <h2 class="text-2xl font-extrabold mb-1" style="color:var(--text-head)">Results</h2>
+            <p class="text-xs" style="color:var(--text-muted)">Model: <span id="modelUsed" class="text-purple-400 font-semibold"></span></p>
+          </div>
+          <div id="sentimentBadge" class="flex items-center gap-3 px-5 py-3 rounded-2xl border">
+            <span class="text-xs font-semibold" style="color:var(--text-muted)">Verdict:</span>
+            <span id="sentimentLabel" class="font-black uppercase tracking-tighter text-xl"></span>
+          </div>
+        </div>
+
+        <!-- Cards grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+          <!-- Confidence bar -->
+          <div class="st-card lg:col-span-2 glow-purple">
+            <h3 class="text-[10px] font-bold uppercase tracking-widest mb-5" style="color:var(--text-muted)">Confidence Score</h3>
+            <div class="space-y-6">
+              <div class="space-y-2">
+                <div class="flex justify-between items-end">
+                  <span class="text-sm font-bold uppercase tracking-wide" style="color:var(--text)">Positive</span>
+                  <span class="text-2xl font-black text-emerald-400" id="posScore">—</span>
+                </div>
+                <div class="bar-track"><div id="posBar" class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-3 rounded-full transition-all duration-700" style="width:0%"></div></div>
+              </div>
+              <div class="space-y-2">
+                <div class="flex justify-between items-end">
+                  <span class="text-sm font-bold uppercase tracking-wide" style="color:var(--text)">Negative</span>
+                  <span class="text-2xl font-black text-rose-400" id="negScore">—</span>
+                </div>
+                <div class="bar-track"><div id="negBar" class="bg-gradient-to-r from-rose-600 to-rose-400 h-3 rounded-full transition-all duration-700" style="width:0%"></div></div>
+              </div>
+            </div>
+
+            <!-- Note about confidence -->
+            <p class="mt-6 text-[10px] italic" style="color:var(--text-muted)">
+              * SVM uses decision function score. LR uses probability.
+            </p>
+          </div>
+
+          <!-- Info cards -->
+          <div class="space-y-5">
+            <div class="st-card glow-cyan flex flex-col">
+              <h3 class="text-[10px] font-bold uppercase tracking-widest mb-3" style="color:var(--text-muted)">Model Accuracy</h3>
+              <div class="text-4xl font-black" style="color:var(--text-head)" id="modelAcc">—</div>
+              <p class="text-[10px] mt-1 text-cyan-400 font-bold uppercase tracking-wide">On IMDB test set</p>
+            </div>
+            <div class="st-card">
+              <h3 class="text-[10px] font-bold uppercase tracking-widest mb-3" style="color:var(--text-muted)">Review Length</h3>
+              <div class="text-4xl font-black" style="color:var(--text-head)" id="reviewLen">—</div>
+              <p class="text-[10px] mt-1" style="color:var(--text-muted)">characters analyzed</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+  // ── THEME TOGGLE ──
+  function toggleTheme() {
+    const html = document.documentElement;
+    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  }
+
+  // ── CHAR COUNTER ──
+  const reviewInput = document.getElementById('reviewInput');
+  reviewInput.addEventListener('input', () => {
+    document.getElementById('charCount').textContent = reviewInput.value.length + ' characters';
+  });
+
+  // ── MODEL INFO ──
+  const modelInfo = {
+    svm: { label: 'SVM (LinearSVC)', acc: '89.37%' },
+    lr:  { label: 'Logistic Regression', acc: '89.27%' }
+  };
+
+  // ── ANALYSIS ──
+  // NOTE: This is a frontend-only demo.
+  // When connected to your Streamlit/Flask backend, replace simulateResult()
+  // with a fetch() call to your prediction endpoint.
+
+  function runAnalysis() {
+    const text = reviewInput.value.trim();
+    if (!text) { alert('Please enter a movie review.'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    const btnText = document.getElementById('btnText');
+    const btnIcon = document.getElementById('btnIcon');
+
+    // Loading state
+    btn.disabled = true;
+    btnIcon.innerHTML = `<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>`;
+    btnIcon.setAttribute('viewBox','0 0 24 24');
+    btnIcon.classList.add('spin');
+    btnText.textContent = 'Analyzing...';
+
+    setTimeout(() => {
+      simulateResult(text);
+      btn.disabled = false;
+      btnIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>`;
+      btnIcon.classList.remove('spin');
+      btnText.textContent = 'Analyze Review';
+    }, 1200);
+  }
+
+  async function simulateResult(text) {
+    const model = document.getElementById('modelSelect').value;
+    const info = modelInfo[model];
+
+  // ── Real Flask API call ──
+    const response = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ review: text, model: model })
+  });
+    const data = await response.json();
+
+    const posProb = data.pos_prob;
+    const negProb = data.neg_prob;
+    const isPositive = data.sentiment === 'positive';
+
+    // Update UI — same as before
+    document.getElementById('modelUsed').textContent = info.label;
+    document.getElementById('modelAcc').textContent = info.acc;
+    document.getElementById('reviewLen').textContent = text.length;
+
+    // Sentiment badge
+    const badge = document.getElementById('sentimentBadge');
+    const label = document.getElementById('sentimentLabel');
+    if (isPositive) {
+      badge.style.background = 'var(--badge-pos)';
+      badge.style.borderColor = 'var(--badge-bdr-pos)';
+      label.className = 'font-black uppercase tracking-tighter text-xl text-emerald-400';
+      label.textContent = '😊 Positive';
+    } else {
+      badge.style.background = 'var(--badge-neg)';
+      badge.style.borderColor = 'var(--badge-bdr-neg)';
+      label.className = 'font-black uppercase tracking-tighter text-xl text-rose-400';
+      label.textContent = '😔 Negative';
+  }
+
+    // Bars
+    document.getElementById('posScore').textContent = posProb + '%';
+    document.getElementById('negScore').textContent = negProb + '%';
+  setTimeout(() => {
+    document.getElementById('posBar').style.width = posProb + '%';
+    document.getElementById('negBar').style.width = negProb + '%';
+  }, 100);
+
+  // Show results
+  const results = document.getElementById('results');
+  results.classList.remove('hidden');
+  results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
