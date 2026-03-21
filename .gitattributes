@@ -1,7 +1,5 @@
 * filter=xet diff=xet merge=xet -text
 *.gitattributes filter=
 *.xet/** filter=
-
 *.pkl filter=lfs diff=lfs merge=lfs -text
-
 models/*.pkl filter=xet diff=xet merge=xet -text
